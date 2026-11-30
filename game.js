@@ -350,6 +350,7 @@ function openForBusiness() {
 function startRound() {
   if (state.phase !== "opening") return;
   state.phase = "playing";
+  window.castorAnalytics?.event("game_start");
   state.lastFrame = performance.now();
   ui.status.textContent = "お店が開いたよ！　ローマ字で料理をつくろう";
   ui.key.disabled = false;
