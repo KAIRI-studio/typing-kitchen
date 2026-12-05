@@ -422,7 +422,8 @@ a.title-guide:focus-visible{outline:2px solid currentColor;outline-offset:2px}
   <form id="nameForm">
     <h2 id="nameDialogTitle">なまえをかえる</h2>
     <label class="name-label" for="playerName">ニックネーム（8文字まで）</label>
-    <input id="playerName" class="name-input" type="text" autocomplete="off" spellcheck="false" maxlength="16" autofocus>
+    <p id="namePrivacy" class="hint">ランキングに のせると、みんなに 見える なまえだよ。ほんとうの なまえや 学校の なまえは 入れないでね。</p>
+    <input aria-describedby="namePrivacy nameStatus" id="playerName" class="name-input" type="text" autocomplete="off" spellcheck="false" maxlength="16" autofocus>
     <p id="nameStatus" class="form-status error" role="status"></p>
     <div class="card-actions"><button id="cancelName" type="button" class="secondary">キャンセル</button><button type="submit">きめる</button></div>
   </form>
