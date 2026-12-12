@@ -187,7 +187,7 @@ function stampOrder() {
 }
 let completedRound = null;
 let rankingReturn = "welcome";
-let submissionBusy = false;
+const submittedRounds = new WeakSet();
 const chefs = [
   { x: 340, y: 326, height: 163, direction: 1, frame: 0, move: null },
   { x: 1152, y: 324, height: 177, direction: -1, frame: 3, move: null },
@@ -316,7 +316,7 @@ function updateTimer() {
 }
 
 function openForBusiness() {
-  if (isMobileDevice || !art || submissionBusy || !["ready", "finished"].includes(state.phase)) return;
+  if (isMobileDevice || !art || !["ready", "finished"].includes(state.phase)) return;
   prepareBell();
   setCounterRows(1);
   completedRound = null;
@@ -408,6 +408,7 @@ function finishRound() {
   showSessionCard("results");
   refreshHomeBest();
   ui.retry.focus();
+  if (autoRanking) void submitRanking(true);
 }
 
 function pauseRound() {
@@ -460,7 +461,12 @@ function normalizedName(value) {
 
 const playerNameKey = "typing-kitchen-player-name-v1";
 let playerName = "";
-try { playerName = localStorage.getItem(playerNameKey) || ""; } catch {}
+let autoRanking = false;
+const autoRankingKey = "typing-kitchen-auto-ranking-v1";
+try {
+  playerName = localStorage.getItem(playerNameKey) || "";
+  autoRanking = localStorage.getItem(autoRankingKey) === "on";
+} catch {}
 
 function renderPlayerName() {
   const label = playerName || "まだなし";
@@ -470,12 +476,14 @@ function renderPlayerName() {
 
 function editPlayerName() {
   ui.playerName.value = playerName;
+  ui.autoRanking.checked = autoRanking;
   ui.nameStatus.textContent = "";
   ui.nameDialog.showModal();
 }
 
 ui.editHomeName.addEventListener("click", editPlayerName);
 ui.editResultName.addEventListener("click", editPlayerName);
+ui.autoRankingSettings.addEventListener("click", editPlayerName);
 ui.cancelName.addEventListener("click", () => ui.nameDialog.close());
 ui.nameForm.addEventListener("submit", event => {
   event.preventDefault();
@@ -485,10 +493,20 @@ ui.nameForm.addEventListener("submit", event => {
     ui.playerName.focus();
     return;
   }
+  if (ui.autoRanking.checked && !name) {
+    ui.nameStatus.textContent = "自動登録するにはニックネームを入れてね。";
+    ui.playerName.focus();
+    return;
+  }
   playerName = name;
-  try { localStorage.setItem(playerNameKey, name); } catch {}
+  autoRanking = ui.autoRanking.checked;
+  try {
+    localStorage.setItem(playerNameKey, name);
+    localStorage.setItem(autoRankingKey, autoRanking ? "on" : "off");
+  } catch {}
   renderPlayerName();
   ui.nameDialog.close();
+  if (autoRanking && !ui.results.hidden) void submitRanking(true);
 });
 renderPlayerName();
 
@@ -498,7 +516,6 @@ function refreshHomeBest() {
 }
 
 function goHome() {
-  if (submissionBusy) return;
   state.phase = "ready";
   state.deliveryTime = null;
   state.trouble = 0;
@@ -582,40 +599,39 @@ ui.rankingBack.addEventListener("click", () => {
 });
 ui.homeFromResult.addEventListener("click", goHome);
 ui.quit.addEventListener("click", goHome);
-ui.submitForm.addEventListener("submit", async event => {
+ui.submitForm.addEventListener("submit", event => {
   event.preventDefault();
+  void submitRanking();
+});
+
+async function submitRanking(automatic = false) {
   const round = completedRound;
-  if (submissionBusy || !round || !round.served) return;
+  if (!round?.served || submittedRounds.has(round)) return;
   const name = playerName;
   if (!name || Array.from(name).length > 8) {
     ui.submitStatus.textContent = "「かえる」から、なまえを設定してください。";
     ui.editResultName.focus();
     return;
   }
-  submissionBusy = true;
+  submittedRounds.add(round);
   ui.submitScore.disabled = true;
-  ui.retry.disabled = true;
-  ui.homeFromResult.disabled = true;
-  ui.resultRanking.disabled = true;
-  ui.submitStatus.textContent = "ランキングにとうろくしています…";
+  ui.submitStatus.textContent = automatic ? "ランキングに自動登録しています…" : "ランキングにとうろくしています…";
   try {
     const service = await rankingService();
     const outcome = await service.submit({...round, name});
+    if (completedRound !== round) return;
     ui.submitStatus.textContent = outcome === "saved"
       ? "今月のベストきろくをとうろくしました！"
       : "とうろく済みのベストきろくを残しました。";
   } catch (error) {
+    submittedRounds.delete(round);
+    if (completedRound !== round) return;
     ui.submitStatus.textContent = error.message === "準備中"
       ? "ランキングの公開準備中です。この画面できろくを確認できます。"
       : "とうろくできませんでした。通信を確認して、もう一度お試しください。";
     ui.submitScore.disabled = false;
-  } finally {
-    submissionBusy = false;
-    ui.retry.disabled = false;
-    ui.homeFromResult.disabled = false;
-    ui.resultRanking.disabled = false;
   }
-});
+}
 refreshHomeBest();
 
 function reportMistake() {
