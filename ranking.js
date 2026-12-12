@@ -46,6 +46,7 @@ async function client() {
       const app = appModule.getApps().find(app => app.name === "typing-kitchen")
         || appModule.initializeApp(firebaseConfig, "typing-kitchen");
       const auth = authModule.getAuth(app);
+      await auth.authStateReady();
       const user = auth.currentUser || (await authModule.signInAnonymously(auth)).user;
       return {db, store: db.getFirestore(app), user};
     }).catch(error => {
@@ -60,7 +61,7 @@ async function load(period) {
   if (!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(period)) throw new Error("月の形式が正しくありません");
   const {db, store, user} = await client();
   const entries = db.collection(store, "kitchenRankings2Min", period, "entries");
-  const snapshot = await timed(db.getDocs(db.query(entries, db.orderBy("score", "desc"), db.limit(50))));
+  const snapshot = await timed(db.getDocsFromServer(db.query(entries, db.orderBy("score", "desc"), db.limit(50))));
   return {uid: user.uid, entries: snapshot.docs.map(doc => doc.data())};
 }
 
