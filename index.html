@@ -391,9 +391,9 @@ a.title-guide:focus-visible{outline:2px solid currentColor;outline-offset:2px}
       <p id="comparison"></p>
       <form id="submitForm" class="submit-form">
         <div class="nickname-row"><span><b>なまえ</b><span id="resultName">未設定</span></span><button id="editResultName" class="text-button" type="button" aria-label="なまえをかえる">かえる</button></div>
-        <button id="submitScore" type="submit" class="secondary">このきろくを登録</button>
         <p class="hint">なまえと今月のベストきろくがランキングに出ます。</p>
         <p id="submitStatus" class="form-status" role="status"></p>
+        <button id="submitScore" type="submit" class="secondary" hidden>もう一度送る</button>
       </form>
       <div class="card-actions"><button id="retry" type="button">もういちどあそぶ</button><button id="resultRanking" class="secondary" type="button">ランキング</button></div>
       <button id="homeFromResult" type="button" class="text-button">ホームへ</button>
@@ -429,7 +429,7 @@ a.title-guide:focus-visible{outline:2px solid currentColor;outline-offset:2px}
   </form>
 </dialog>
 <script defer src="/castor/analytics.js?v=family2" data-site="typing-kitchen"></script>
-<script defer src="game.js?v=ranking-with-name"></script>
+<script defer src="game.js?v=ranking-retry-only"></script>
 <script type="module" src="ranking.js?v=server-read"></script>
 </body>
 </html>

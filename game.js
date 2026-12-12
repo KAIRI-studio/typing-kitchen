@@ -320,7 +320,7 @@ function openForBusiness() {
   prepareBell();
   setCounterRows(1);
   completedRound = null;
-  ui.submitScore.disabled = true;
+  ui.submitScore.hidden = true;
   ui.submitStatus.textContent = "";
   Object.assign(state, {
     order: firstOrder, step: 0, typed: "", served: 0, stageTime: 0, cooked: 0, deliveryTime: null, deliveryPlaced: false,
@@ -379,8 +379,10 @@ function finishRound() {
     id: crypto.randomUUID(), period: monthPeriod().key, served: state.served,
     correct: state.correct, misses: state.misses, elapsedMs: roundDuration,
   });
-  ui.submitScore.disabled = state.served === 0;
-  ui.submitStatus.textContent = state.served ? "" : "料理を1さらとどけると、きろくをとうろくできます。";
+  ui.submitScore.hidden = true;
+  ui.submitStatus.textContent = state.served
+    ? (playerName ? "" : "なまえを きめると、ランキングに自動登録されます。")
+    : "料理を1さらとどけると、きろくをとうろくできます。";
   ui.key.disabled = true;
   ui.pause.hidden = true;
   ui.served.textContent = String(state.served).padStart(2, "0");
@@ -598,7 +600,7 @@ async function submitRanking(automatic = false) {
     return;
   }
   submittedRounds.add(round);
-  ui.submitScore.disabled = true;
+  ui.submitScore.hidden = true;
   ui.submitStatus.textContent = automatic ? "ランキングに自動登録しています…" : "ランキングにとうろくしています…";
   try {
     const service = await rankingService();
@@ -613,7 +615,7 @@ async function submitRanking(automatic = false) {
     ui.submitStatus.textContent = error.message === "準備中"
       ? "ランキングの公開準備中です。この画面できろくを確認できます。"
       : "とうろくできませんでした。通信を確認して、もう一度お試しください。";
-    ui.submitScore.disabled = false;
+    ui.submitScore.hidden = false;
   }
 }
 refreshHomeBest();
