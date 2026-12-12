@@ -393,7 +393,6 @@ a.title-guide:focus-visible{outline:2px solid currentColor;outline-offset:2px}
         <div class="nickname-row"><span><b>なまえ</b><span id="resultName">未設定</span></span><button id="editResultName" class="text-button" type="button" aria-label="なまえをかえる">かえる</button></div>
         <button id="submitScore" type="submit" class="secondary">このきろくを登録</button>
         <p class="hint">なまえと今月のベストきろくがランキングに出ます。</p>
-        <button id="autoRankingSettings" type="button" class="text-button">自動登録の設定</button>
         <p id="submitStatus" class="form-status" role="status"></p>
       </form>
       <div class="card-actions"><button id="retry" type="button">もういちどあそぶ</button><button id="resultRanking" class="secondary" type="button">ランキング</button></div>
@@ -423,16 +422,14 @@ a.title-guide:focus-visible{outline:2px solid currentColor;outline-offset:2px}
   <form id="nameForm">
     <h2 id="nameDialogTitle">なまえをかえる</h2>
     <label class="name-label" for="playerName">ニックネーム（8文字まで）</label>
-    <p id="namePrivacy" class="hint">ランキングに のせると、みんなに 見える なまえだよ。ほんとうの なまえや 学校の なまえは 入れないでね。</p>
+    <p id="namePrivacy" class="hint">なまえを きめると、記録が自動でランキングに のり、このなまえが みんなに 見えるよ。ほんとうの なまえや 学校の なまえは 入れないでね。</p>
     <input aria-describedby="namePrivacy nameStatus" id="playerName" class="name-input" type="text" autocomplete="off" spellcheck="false" maxlength="16" autofocus>
-    <p><label><input id="autoRanking" type="checkbox"> 月間ランキングに自動登録する</label></p>
-    <p class="hint">オンにすると、今回と次からの記録がニックネームと一緒にランキングに送られます。</p>
     <p id="nameStatus" class="form-status error" role="status"></p>
     <div class="card-actions"><button id="cancelName" type="button" class="secondary">キャンセル</button><button type="submit">きめる</button></div>
   </form>
 </dialog>
 <script defer src="/castor/analytics.js?v=family2" data-site="typing-kitchen"></script>
-<script defer src="game.js?v=auto-ranking"></script>
+<script defer src="game.js?v=ranking-with-name"></script>
 <script type="module" src="ranking.js?v=server-read"></script>
 </body>
 </html>

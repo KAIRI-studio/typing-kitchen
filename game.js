@@ -408,7 +408,7 @@ function finishRound() {
   showSessionCard("results");
   refreshHomeBest();
   ui.retry.focus();
-  if (autoRanking) void submitRanking(true);
+  if (playerName) void submitRanking(true);
 }
 
 function pauseRound() {
@@ -461,12 +461,7 @@ function normalizedName(value) {
 
 const playerNameKey = "typing-kitchen-player-name-v1";
 let playerName = "";
-let autoRanking = false;
-const autoRankingKey = "typing-kitchen-auto-ranking-v1";
-try {
-  playerName = localStorage.getItem(playerNameKey) || "";
-  autoRanking = localStorage.getItem(autoRankingKey) === "on";
-} catch {}
+try { playerName = localStorage.getItem(playerNameKey) || ""; } catch {}
 
 function renderPlayerName() {
   const label = playerName || "まだなし";
@@ -476,14 +471,12 @@ function renderPlayerName() {
 
 function editPlayerName() {
   ui.playerName.value = playerName;
-  ui.autoRanking.checked = autoRanking;
   ui.nameStatus.textContent = "";
   ui.nameDialog.showModal();
 }
 
 ui.editHomeName.addEventListener("click", editPlayerName);
 ui.editResultName.addEventListener("click", editPlayerName);
-ui.autoRankingSettings.addEventListener("click", editPlayerName);
 ui.cancelName.addEventListener("click", () => ui.nameDialog.close());
 ui.nameForm.addEventListener("submit", event => {
   event.preventDefault();
@@ -493,20 +486,11 @@ ui.nameForm.addEventListener("submit", event => {
     ui.playerName.focus();
     return;
   }
-  if (ui.autoRanking.checked && !name) {
-    ui.nameStatus.textContent = "自動登録するにはニックネームを入れてね。";
-    ui.playerName.focus();
-    return;
-  }
   playerName = name;
-  autoRanking = ui.autoRanking.checked;
-  try {
-    localStorage.setItem(playerNameKey, name);
-    localStorage.setItem(autoRankingKey, autoRanking ? "on" : "off");
-  } catch {}
+  try { localStorage.setItem(playerNameKey, name); } catch {}
   renderPlayerName();
   ui.nameDialog.close();
-  if (autoRanking && !ui.results.hidden) void submitRanking(true);
+  if (playerName && !ui.results.hidden) void submitRanking(true);
 });
 renderPlayerName();
 
