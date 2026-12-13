@@ -159,7 +159,7 @@ const effects = {
   finish: createAudio("finish", .28),
   door: createAudio("door", .52),
 };
-const titleMusic = createAudio("whipped-cream-high-score", .09, "none");
+const titleMusic = createAudio("whipped-cream-high-score", .16, "none");
 titleMusic.loop = true;
 
 function isTitleScreen() {
