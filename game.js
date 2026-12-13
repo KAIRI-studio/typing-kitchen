@@ -161,16 +161,14 @@ const effects = {
 };
 const titleMusic = createAudio("whipped-cream-high-score", .22, "none");
 titleMusic.loop = true;
-let titleMusicBlocked = false;
 
 function isTitleScreen() {
   return document.body.dataset.screen === "home" && state.phase === "ready";
 }
 
 function updateSoundButton() {
-  const needsInteraction = isTitleScreen() && soundOn && titleMusicBlocked;
-  ui.sound.textContent = needsInteraction ? "音をならす" : soundOn ? "音あり" : "音なし";
-  ui.sound.setAttribute("aria-pressed", String(soundOn && !needsInteraction));
+  ui.sound.textContent = soundOn ? "音あり" : "音なし";
+  ui.sound.setAttribute("aria-pressed", String(soundOn));
 }
 
 function syncTitleMusic() {
@@ -180,16 +178,8 @@ function syncTitleMusic() {
   } else if (!soundOn || document.hidden) {
     titleMusic.pause();
   } else if (titleMusic.paused) {
-    void titleMusic.play().then(() => {
-      titleMusicBlocked = false;
-      updateSoundButton();
-    }).catch(error => {
-      if (error.name !== "NotAllowedError") return;
-      titleMusicBlocked = true;
-      updateSoundButton();
-    });
+    void titleMusic.play().catch(() => {});
   }
-  updateSoundButton();
 }
 
 function playEffect(name) {
@@ -224,10 +214,9 @@ function ringBell() {
 }
 
 ui.sound.addEventListener("click", () => {
-  if (!(isTitleScreen() && soundOn && titleMusicBlocked)) {
-    soundOn = !soundOn;
-    try { localStorage.setItem(soundKey, soundOn ? "on" : "off"); } catch {}
-  }
+  soundOn = !soundOn;
+  try { localStorage.setItem(soundKey, soundOn ? "on" : "off"); } catch {}
+  updateSoundButton();
   if (soundOn) {
     prepareBell();
   } else {
@@ -237,8 +226,9 @@ ui.sound.addEventListener("click", () => {
   syncTitleMusic();
 });
 document.addEventListener("click", event => {
-  if (event.target !== ui.sound && titleMusicBlocked && isTitleScreen()) syncTitleMusic();
+  if (event.target !== ui.sound && isTitleScreen()) syncTitleMusic();
 });
+updateSoundButton();
 syncTitleMusic();
 
 function stampOrder() {
