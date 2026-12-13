@@ -13,6 +13,7 @@ if (isMobileDevice) {
 }
 
 ui.copyGameLink.addEventListener("click", async () => {
+  playEffect("confirm");
   const url = new URL("./", window.location.href).href;
   try {
     await navigator.clipboard.writeText(url);
@@ -143,9 +144,59 @@ const soundKey = "typing-kitchen-sound";
 let soundOn = true;
 try { soundOn = localStorage.getItem(soundKey) !== "off"; } catch {}
 
+function createAudio(file, volume, preload = "auto") {
+  const audio = new Audio();
+  audio.preload = preload;
+  audio.volume = volume;
+  audio.src = `assets/audio/${file}.mp3`;
+  return audio;
+}
+
+const effects = {
+  confirm: createAudio("confirm", .45),
+  cancel: createAudio("cancel", .45),
+  mistake: createAudio("mistake", .32),
+  finish: createAudio("finish", .5),
+  door: createAudio("door", .52),
+};
+const titleMusic = createAudio("whipped-cream-high-score", .22, "none");
+titleMusic.loop = true;
+let titleMusicBlocked = false;
+
+function isTitleScreen() {
+  return document.body.dataset.screen === "home" && state.phase === "ready";
+}
+
 function updateSoundButton() {
-  ui.sound.textContent = soundOn ? "音あり" : "音なし";
-  ui.sound.setAttribute("aria-pressed", String(soundOn));
+  const needsInteraction = isTitleScreen() && soundOn && titleMusicBlocked;
+  ui.sound.textContent = needsInteraction ? "音をならす" : soundOn ? "音あり" : "音なし";
+  ui.sound.setAttribute("aria-pressed", String(soundOn && !needsInteraction));
+}
+
+function syncTitleMusic() {
+  if (!isTitleScreen()) {
+    titleMusic.pause();
+    if (titleMusic.currentTime > 0) titleMusic.currentTime = 0;
+  } else if (!soundOn || document.hidden) {
+    titleMusic.pause();
+  } else if (titleMusic.paused) {
+    void titleMusic.play().then(() => {
+      titleMusicBlocked = false;
+      updateSoundButton();
+    }).catch(error => {
+      if (error.name !== "NotAllowedError") return;
+      titleMusicBlocked = true;
+      updateSoundButton();
+    });
+  }
+  updateSoundButton();
+}
+
+function playEffect(name) {
+  if (!soundOn || document.hidden) return;
+  const audio = effects[name];
+  if (audio.currentTime > 0) audio.currentTime = 0;
+  void audio.play().catch(() => {});
 }
 
 function prepareBell() {
@@ -173,12 +224,22 @@ function ringBell() {
 }
 
 ui.sound.addEventListener("click", () => {
-  soundOn = !soundOn;
-  updateSoundButton();
-  try { localStorage.setItem(soundKey, soundOn ? "on" : "off"); } catch {}
-  prepareBell();
+  if (!(isTitleScreen() && soundOn && titleMusicBlocked)) {
+    soundOn = !soundOn;
+    try { localStorage.setItem(soundKey, soundOn ? "on" : "off"); } catch {}
+  }
+  if (soundOn) {
+    prepareBell();
+  } else {
+    Object.values(effects).forEach(audio => audio.pause());
+    if (bellAudio?.state === "running") void bellAudio.suspend().catch(() => {});
+  }
+  syncTitleMusic();
 });
-updateSoundButton();
+document.addEventListener("click", event => {
+  if (event.target !== ui.sound && titleMusicBlocked && isTitleScreen()) syncTitleMusic();
+});
+syncTitleMusic();
 
 function stampOrder() {
   ui.stamp.hidden = false;
@@ -239,6 +300,7 @@ document.addEventListener("keydown", event => {
   const [, ...options] = state.prompts[state.step];
   if (!options.some(option => option.startsWith(candidate))) {
     state.misses++;
+    playEffect("mistake");
     reportMistake();
     ui.key.classList.add("bad");
     clearTimeout(flash);
@@ -307,6 +369,7 @@ function showSessionCard(card) {
   ui.typingConsole.hidden = card !== null && card !== "pauseCard";
   if (card !== "results") ui.confetti.replaceChildren();
   for (const id of ["welcome", "opening", "pauseCard", "results", "ranking"]) ui[id].hidden = id !== card;
+  syncTitleMusic();
 }
 
 function updateTimer() {
@@ -328,6 +391,9 @@ function openForBusiness() {
     remaining: roundDuration, phase: "opening", lastFrame: null,
     prompts: choosePrompts(firstOrder, 0),
   });
+  syncTitleMusic();
+  effects.finish.pause();
+  playEffect("door");
   time = 0;
   chefs.forEach(chef => { chef.move = null; });
   cueChefs(0);
@@ -375,6 +441,8 @@ function finishRound() {
   if (state.phase !== "playing") return;
   advanceDelivery();
   state.phase = "finished";
+  effects.mistake.pause();
+  playEffect("finish");
   completedRound = Object.freeze({
     id: crypto.randomUUID(), period: monthPeriod().key, served: state.served,
     correct: state.correct, misses: state.misses, elapsedMs: roundDuration,
@@ -413,11 +481,12 @@ function finishRound() {
   if (playerName) void submitRanking(true);
 }
 
-function pauseRound() {
+function pauseRound(withSound = false) {
   if (state.phase !== "playing") return;
   updateClock(performance.now());
   if (state.phase !== "playing") return;
   state.phase = "paused";
+  if (withSound) playEffect("cancel");
   ui.key.disabled = true;
   ui.pause.hidden = true;
   ui.status.textContent = "ひと休み中";
@@ -427,6 +496,7 @@ function pauseRound() {
 
 function resumeRound() {
   if (state.phase !== "paused") return;
+  playEffect("confirm");
   state.phase = "playing";
   state.lastFrame = performance.now();
   ui.key.disabled = state.cooked >= maxDishes;
@@ -439,14 +509,15 @@ function resumeRound() {
 
 ui.start.addEventListener("click", openForBusiness);
 ui.retry.addEventListener("click", openForBusiness);
-ui.pause.addEventListener("click", pauseRound);
+ui.pause.addEventListener("click", () => pauseRound(true));
 ui.resume.addEventListener("click", resumeRound);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) pauseRound();
+  syncTitleMusic();
 });
 document.addEventListener("keydown", event => {
-  if (event.key !== "Escape") return;
-  if (state.phase === "playing") pauseRound();
+  if (event.key !== "Escape" || event.repeat) return;
+  if (state.phase === "playing") pauseRound(true);
   else if (state.phase === "paused") resumeRound();
 });
 
@@ -472,6 +543,7 @@ function renderPlayerName() {
 }
 
 function editPlayerName() {
+  playEffect("confirm");
   ui.playerName.value = playerName;
   ui.nameStatus.textContent = "";
   ui.nameDialog.showModal();
@@ -479,7 +551,11 @@ function editPlayerName() {
 
 ui.editHomeName.addEventListener("click", editPlayerName);
 ui.editResultName.addEventListener("click", editPlayerName);
-ui.cancelName.addEventListener("click", () => ui.nameDialog.close());
+ui.cancelName.addEventListener("click", () => {
+  playEffect("cancel");
+  ui.nameDialog.close();
+});
+ui.nameDialog.addEventListener("cancel", () => playEffect("cancel"));
 ui.nameForm.addEventListener("submit", event => {
   event.preventDefault();
   const name = normalizedName(ui.playerName.value);
@@ -488,6 +564,7 @@ ui.nameForm.addEventListener("submit", event => {
     ui.playerName.focus();
     return;
   }
+  playEffect("confirm");
   playerName = name;
   try { localStorage.setItem(playerNameKey, name); } catch {}
   renderPlayerName();
@@ -502,6 +579,8 @@ function refreshHomeBest() {
 }
 
 function goHome() {
+  effects.finish.pause();
+  playEffect("cancel");
   state.phase = "ready";
   state.deliveryTime = null;
   state.trouble = 0;
@@ -524,6 +603,7 @@ let rankingRequest = 0;
 async function openRanking(from = "welcome") {
   rankingReturn = from;
   showSessionCard("ranking");
+  playEffect("confirm");
   ui.rankingBack.focus();
   const request = ++rankingRequest;
   const period = monthPeriod();
@@ -579,6 +659,7 @@ ui.openRanking.addEventListener("click", () => openRanking("welcome"));
 ui.resultRanking.addEventListener("click", () => openRanking("results"));
 ui.rankingReload.addEventListener("click", () => openRanking(rankingReturn));
 ui.rankingBack.addEventListener("click", () => {
+  playEffect("cancel");
   rankingRequest++;
   showSessionCard(rankingReturn);
   (rankingReturn === "results" ? ui.resultRanking : ui.openRanking).focus();
@@ -587,6 +668,7 @@ ui.homeFromResult.addEventListener("click", goHome);
 ui.quit.addEventListener("click", goHome);
 ui.submitForm.addEventListener("submit", event => {
   event.preventDefault();
+  playEffect("confirm");
   void submitRanking();
 });
 
