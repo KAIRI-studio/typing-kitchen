@@ -155,11 +155,11 @@ function createAudio(file, volume, preload = "auto") {
 const effects = {
   confirm: createAudio("confirm", .45),
   cancel: createAudio("cancel", .45),
-  mistake: createAudio("mistake", .32),
-  finish: createAudio("finish", .5),
+  mistake: createAudio("mistake", .55),
+  finish: createAudio("finish", .28),
   door: createAudio("door", .52),
 };
-const titleMusic = createAudio("whipped-cream-high-score", .22, "none");
+const titleMusic = createAudio("whipped-cream-high-score", .09, "none");
 titleMusic.loop = true;
 
 function isTitleScreen() {
