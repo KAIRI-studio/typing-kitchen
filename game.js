@@ -269,24 +269,28 @@ function showRoman() {
 }
 
 document.addEventListener("keydown", event => {
-  if (!art || state.phase !== "playing" || event.defaultPrevented || event.isComposing
+  if (!art || state.phase !== "playing" || event.defaultPrevented || ui.nameDialog.open
     || event.ctrlKey || event.altKey || event.metaKey) return;
   if (event.target !== ui.key && event.target instanceof HTMLElement
     && (event.target.isContentEditable || event.target.matches("input, textarea, select"))) return;
-  const letter = /^[a-z-]$/i.test(event.key);
-  if (!letter && event.key !== "Backspace") return;
+  // The gameplay field is read-only; physical keys bypass Japanese IME.
+  const key = /^Key[A-Z]$/.test(event.code) ? event.code.slice(3).toLowerCase()
+    : event.code === "Minus" || event.code === "NumpadSubtract" ? "-"
+    : event.code === "Backspace" ? "Backspace" : event.key;
+  const letter = /^[a-z-]$/i.test(key);
+  if (!letter && key !== "Backspace") return;
   event.preventDefault();
   if (letter && event.repeat) return;
   updateClock(performance.now());
   if (state.phase !== "playing" || state.cooked >= maxDishes) return;
   if (document.activeElement !== ui.key) ui.key.focus({preventScroll: true});
-  if (event.key === "Backspace") {
+  if (key === "Backspace") {
     if (state.typed) state.correct--;
     state.typed = state.typed.slice(0, -1);
     showRoman();
     return;
   }
-  const candidate = state.typed + event.key.toLowerCase();
+  const candidate = state.typed + key.toLowerCase();
   const [, ...options] = state.prompts[state.step];
   if (!options.some(option => option.startsWith(candidate))) {
     state.misses++;
