@@ -111,7 +111,7 @@ const everydayPrompts = [
 function spellingOptions(prompt) {
   const [label, ...spellings] = prompt;
   const options = new Set(spellings);
-  for (const [first, second] of [["shi", "si"], ["chi", "ti"], ["tsu", "tu"], ["ji", "zi"], ["sha", "sya"], ["shu", "syu"], ["sho", "syo"], ["cha", "tya"], ["chu", "tyu"], ["cho", "tyo"], ["ja", "zya"], ["ju", "zyu"], ["jo", "zyo"]]) {
+  for (const [first, second] of [["shi", "si"], ["chi", "ti"], ["tsu", "tu"], ["fu", "hu"], ["ji", "zi"], ["sha", "sya"], ["shu", "syu"], ["sho", "syo"], ["cha", "tya"], ["chu", "tyu"], ["cho", "tyo"], ["ja", "zya"], ["ju", "zyu"], ["jo", "zyo"]]) {
     for (const spelling of [...options]) {
       options.add(spelling.replaceAll(first, second));
       options.add(spelling.replaceAll(second, first));
