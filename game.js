@@ -108,16 +108,93 @@ const everydayPrompts = [
   ["スキー","suki-"], ["スケート","suke-to"], ["おにごっこ","onigokko"], ["じゃんけん","janken"],
 ];
 
-function spellingOptions(prompt) {
-  const [label, ...spellings] = prompt;
-  const options = new Set(spellings);
-  for (const [first, second] of [["shi", "si"], ["chi", "ti"], ["tsu", "tu"], ["fu", "hu"], ["ji", "zi"], ["sha", "sya"], ["shu", "syu"], ["sho", "syo"], ["cha", "tya"], ["chu", "tyu"], ["cho", "tyo"], ["ja", "zya"], ["ju", "zyu"], ["jo", "zyo"]]) {
-    for (const spelling of [...options]) {
-      options.add(spelling.replaceAll(first, second));
-      options.add(spelling.replaceAll(second, first));
+// Build accepted spellings from the actual kana, not substring replacements.
+// Keep each registered spelling first so the initial teaching display is unchanged.
+const kanaRoman = {
+  "あ":["a"], "い":["i"], "う":["u","wu"], "え":["e"], "お":["o"],
+  "か":["ka","ca"], "き":["ki"], "く":["ku","cu","qu"], "け":["ke"], "こ":["ko","co"],
+  "さ":["sa"], "し":["shi","si","ci"], "す":["su"], "せ":["se","ce"], "そ":["so"],
+  "た":["ta"], "ち":["chi","ti"], "つ":["tsu","tu"], "て":["te"], "と":["to"],
+  "な":["na"], "に":["ni"], "ぬ":["nu"], "ね":["ne"], "の":["no"],
+  "は":["ha"], "ひ":["hi"], "ふ":["fu","hu"], "へ":["he"], "ほ":["ho"],
+  "ま":["ma"], "み":["mi"], "む":["mu"], "め":["me"], "も":["mo"],
+  "や":["ya"], "ゆ":["yu"], "よ":["yo"], "ら":["ra"], "り":["ri"],
+  "る":["ru"], "れ":["re"], "ろ":["ro"], "わ":["wa"], "を":["wo"],
+  "が":["ga"], "ぎ":["gi"], "ぐ":["gu"], "げ":["ge"], "ご":["go"],
+  "ざ":["za"], "じ":["ji","zi"], "ず":["zu"], "ぜ":["ze"], "ぞ":["zo"],
+  "だ":["da"], "ぢ":["di"], "づ":["du"], "で":["de"], "ど":["do"],
+  "ば":["ba"], "び":["bi"], "ぶ":["bu"], "べ":["be"], "ぼ":["bo"],
+  "ぱ":["pa"], "ぴ":["pi"], "ぷ":["pu"], "ぺ":["pe"], "ぽ":["po"],
+  "きゃ":["kya"], "きゅ":["kyu"], "きょ":["kyo"], "しゃ":["sha","sya"], "しゅ":["shu","syu"],
+  "しょ":["sho","syo"], "ちゃ":["cha","tya","cya"], "ちゅ":["chu","tyu","cyu"], "ちょ":["cho","tyo","cyo"], "にゃ":["nya"],
+  "にゅ":["nyu"], "にょ":["nyo"], "ひゃ":["hya"], "ひゅ":["hyu"], "ひょ":["hyo"],
+  "みゃ":["mya"], "みゅ":["myu"], "みょ":["myo"], "りゃ":["rya"], "りゅ":["ryu"],
+  "りょ":["ryo"], "ぎゃ":["gya"], "ぎゅ":["gyu"], "ぎょ":["gyo"], "じゃ":["ja","zya","jya"],
+  "じゅ":["ju","zyu","jyu"], "じょ":["jo","zyo","jyo"], "ぢゃ":["dya"], "ぢゅ":["dyu"], "ぢょ":["dyo"],
+  "びゃ":["bya"], "びゅ":["byu"], "びょ":["byo"], "ぴゃ":["pya"], "ぴゅ":["pyu"],
+  "ぴょ":["pyo"], "ゃ":["xya","lya"], "ゅ":["xyu","lyu"], "ょ":["xyo","lyo"], "ー":["-"],
+};
+const romanCache = new Map();
+
+function kanaParts(label) {
+  const kana = Array.from(label.normalize("NFKC").replace(/[ァ-ヶ]/g,
+    character => String.fromCharCode(character.charCodeAt(0) - 0x60)));
+  const parts = [];
+  for (let index = 0; index < kana.length; index++) {
+    const pair = kana[index] + (kana[index + 1] ?? "");
+    if (kanaRoman[pair] && pair.length === 2) {
+      parts.push(pair);
+      index++;
+    } else {
+      parts.push(kana[index]);
     }
   }
-  return [label, ...options];
+  return parts;
+}
+
+function kanaSpellings(label) {
+  const parts = kanaParts(label);
+  let suffixes = [""];
+  for (let index = parts.length - 1; index >= 0; index--) {
+    const part = parts[index];
+    if (part === "っ") {
+      suffixes = suffixes.flatMap(suffix => [
+        ...(/^[bcdfghjklmpqrstvwxyz]/.test(suffix) ? [suffix[0] + suffix] : []),
+        ...["xtu", "ltu", "xtsu", "ltsu"].map(small => small + suffix),
+      ]);
+    } else if (part === "ん") {
+      // A final n completes a word immediately; an optional second n is
+      // handled at the next prompt so a fast nn typist is not penalized.
+      suffixes = suffixes.flatMap(suffix => {
+        const prefixes = !suffix ? ["n", "xn"]
+          : /^[aiueoy]/.test(suffix) ? ["nn", "xn"] : ["n", "nn", "xn"];
+        return prefixes.map(prefix => prefix + suffix);
+      });
+    } else {
+      const base = kanaRoman[part];
+      if (!base) throw new Error("Unsupported kana in typing prompt: " + part);
+      const prefixes = [...base];
+      if (part.length === 2) {
+        for (const first of kanaRoman[part[0]]) {
+          for (const small of kanaRoman[part[1]]) prefixes.push(first + small);
+        }
+      }
+      suffixes = prefixes.flatMap(prefix => suffixes.map(suffix => prefix + suffix));
+    }
+  }
+  return new Set(suffixes);
+}
+
+function spellingOptions(prompt) {
+  const [label, ...registered] = prompt;
+  if (!romanCache.has(label)) {
+    const valid = kanaSpellings(label);
+    if (registered.some(spelling => !valid.has(spelling))) {
+      throw new Error("Incorrect registered spelling: " + label);
+    }
+    romanCache.set(label, [label, ...new Set([...registered, ...valid])]);
+  }
+  return romanCache.get(label);
 }
 
 // Shuffle without replacement. Preserve the combined original everyday word
@@ -236,7 +313,7 @@ const passPlate = { x: 862, y: platedDish.y };
 const state = {
   order: firstOrder, step: 0, typed: "", served: 0, stageTime: 0, cooked: 0, deliveryTime: null, deliveryPlaced: false,
   trouble: 0, mistakeTime: -Infinity, easing: null,
-  phase: "ready", remaining: roundDuration, lastFrame: null, correct: 0, misses: 0,
+  phase: "ready", remaining: roundDuration, lastFrame: null, correct: 0, misses: 0, trailingNAllowance: false,
   prompts: choosePrompts(firstOrder, 0),
 
 };
@@ -391,14 +468,31 @@ document.addEventListener("keydown", event => {
   if (state.phase !== "playing" || state.cooked >= maxDishes) return;
   if (document.activeElement !== ui.key) ui.key.focus({preventScroll: true});
   if (key === "Backspace") {
+    state.trailingNAllowance = false;
     if (state.typed) state.correct--;
     state.typed = state.typed.slice(0, -1);
     showRoman();
     return;
   }
-  const candidate = state.typed + key.toLowerCase();
-  const [, ...options] = state.prompts[state.step];
-  if (!options.some(option => option.startsWith(candidate))) {
+  const input = key.toLowerCase();
+  const candidate = state.typed + input;
+  const [label, ...options] = state.prompts[state.step];
+  const matching = options.some(option => option.startsWith(candidate));
+  // An extra n immediately after a completed final ん is optional.
+  // If the new word starts with n, let the first n count toward it, and
+  // forgive just one repeated n if that would otherwise be a mistake.
+  if (state.trailingNAllowance) {
+    if (input === "n" && (state.typed === "" || state.typed === "n")) {
+      if (!matching) {
+        state.trailingNAllowance = false;
+        return;
+      }
+      if (state.typed !== "") state.trailingNAllowance = false;
+    } else {
+      state.trailingNAllowance = false;
+    }
+  }
+  if (!matching) {
     state.misses++;
     playEffect("mistake");
     reportMistake();
@@ -411,6 +505,7 @@ document.addEventListener("keydown", event => {
   state.typed = candidate;
   showRoman();
   if (!options.includes(candidate)) return;
+  state.trailingNAllowance = /[んン]$/.test(label) && candidate.endsWith("n") && !candidate.endsWith("xn");
   state.typed = "";
   stampOrder();
   const recovered = clearTrouble();
@@ -488,7 +583,7 @@ function openForBusiness() {
   ui.submitStatus.textContent = "";
   Object.assign(state, {
     order: firstOrder, step: 0, typed: "", served: 0, stageTime: 0, cooked: 0, deliveryTime: null, deliveryPlaced: false,
-    trouble: 0, mistakeTime: -Infinity, easing: null, correct: 0, misses: 0,
+    trouble: 0, mistakeTime: -Infinity, easing: null, correct: 0, misses: 0, trailingNAllowance: false,
     remaining: roundDuration, phase: "opening", lastFrame: null,
     prompts: choosePrompts(firstOrder, 0),
   });
