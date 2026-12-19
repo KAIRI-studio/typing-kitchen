@@ -43,7 +43,7 @@ const roundDuration = 120000;
 // This is also the maximum accepted by the existing monthly leaderboard.
 const maxDishes = 41;
 const recordKey = "typing-kitchen-round-2min";
-const everydayPrompts = [
+const originalEverydayPrompts = [
   ["ねこ", "neko"], ["うさぎ", "usagi"], ["きつね", "kitsune"], ["ぺんぎん", "pengin"],
   ["えんぴつ", "enpitsu"], ["けしごむ", "keshigomu"], ["としょしつ", "toshoshitsu"], ["うんどうかい", "undoukai"],
   ["しゃぼんだま", "shabondama"], ["かくれんぼ", "kakurenbo"], ["なわとび", "nawatobi"], ["たからさがし", "takarasagashi"],
@@ -58,6 +58,56 @@ const everydayPrompts = [
   ["こねこ", "koneko"], ["やまみち", "yamamichi"], ["しろくま", "shirokuma"], ["いるか", "iruka"],
 ];
 
+// Additional familiar words for elementary-school learners.
+const everydayPrompts = [
+  ...originalEverydayPrompts,
+  ["いぬ","inu"], ["たぬき","tanuki"], ["りす","risu"], ["くま","kuma"],
+  ["パンダ","panda"], ["ライオン","raion"], ["ぞう","zou"], ["きりん","kirin"],
+  ["しまうま","shimauma"], ["かば","kaba"], ["さい","sai"], ["さる","saru"],
+  ["ゴリラ","gorira"], ["コアラ","koara"], ["カンガルー","kangaru-"], ["ひつじ","hitsuji"],
+  ["やぎ","yagi"], ["うし","ushi"], ["うま","uma"], ["ぶた","buta"],
+  ["にわとり","niwatori"], ["すずめ","suzume"], ["つばめ","tsubame"], ["はと","hato"],
+  ["ふくろう","fukurou"], ["わし","washi"], ["かめ","kame"], ["かえる","kaeru"],
+  ["とかげ","tokage"], ["わに","wani"], ["めだか","medaka"], ["きんぎょ","kingyo"],
+  ["まぐろ","maguro"], ["たこ","tako"], ["いか","ika"], ["くらげ","kurage"],
+  ["ちょうちょ","choucho"], ["てんとうむし","tentoumushi"], ["かぶとむし","kabutomushi"], ["くわがた","kuwagata"],
+  ["あり","ari"], ["はち","hachi"], ["せみ","semi"], ["こおろぎ","koorogi"],
+  ["ばった","batta"], ["かまきり","kamakiri"], ["かたつむり","katatsumuri"], ["みみず","mimizu"],
+  ["はりねずみ","harinezumi"], ["あざらし","azarashi"], ["うみ","umi"], ["やま","yama"],
+  ["かわ","kawa"], ["もり","mori"], ["いけ","ike"], ["みずうみ","mizuumi"],
+  ["たき","taki"], ["しま","shima"], ["すなはま","sunahama"], ["いし","ishi"],
+  ["すな","suna"], ["つち","tsuchi"], ["くも","kumo"], ["あめ","ame"],
+  ["ゆき","yuki"], ["かぜ","kaze"], ["たいよう","taiyou"], ["つき","tsuki"],
+  ["ほし","hoshi"], ["かみなり","kaminari"], ["きり","kiri"], ["しも","shimo"],
+  ["つらら","tsurara"], ["たんぽぽ","tanpopo"], ["すみれ","sumire"], ["あじさい","ajisai"],
+  ["コスモス","kosumosu"], ["つばき","tsubaki"], ["もみじ","momiji"], ["どんぐり","donguri"],
+  ["まつぼっくり","matsubokkuri"], ["はる","haru"], ["なつ","natsu"], ["あき","aki"],
+  ["ふゆ","fuyu"], ["はな","hana"], ["くさ","kusa"], ["はっぱ","happa"],
+  ["たけ","take"], ["きのこ","kinoko"], ["つくえ","tsukue"], ["いす","isu"],
+  ["こくばん","kokuban"], ["チョーク","cho-ku"], ["ノート","no-to"], ["じょうぎ","jougi"],
+  ["ふでばこ","fudebako"], ["したじき","shitajiki"], ["はさみ","hasami"], ["のり","nori"],
+  ["クレヨン","kureyon"], ["えのぐ","enogu"], ["ふで","fude"], ["がようし","gayoushi"],
+  ["じしょ","jisho"], ["きょうかしょ","kyoukasho"], ["じかんわり","jikanwari"], ["しゅくだい","shukudai"],
+  ["さんすう","sansuu"], ["こくご","kokugo"], ["りか","rika"], ["しゃかい","shakai"],
+  ["たいいく","taiiku"], ["おんどく","ondoku"], ["きゅうしょく","kyuushoku"], ["こうてい","koutei"],
+  ["たいいくかん","taiikukan"], ["しょくいんしつ","shokuinshitsu"], ["ほけんしつ","hokenshitsu"], ["こうちょうせんせい","kouchousensei"],
+  ["でんき","denki"], ["まど","mado"], ["とびら","tobira"], ["かいだん","kaidan"],
+  ["げんかん","genkan"], ["だいどころ","daidokoro"], ["れいぞうこ","reizouko"], ["せんたくき","sentakuki"],
+  ["たんす","tansu"], ["ふとん","futon"], ["まくら","makura"], ["もうふ","moufu"],
+  ["タオル","taoru"], ["はぶらし","haburashi"], ["せっけん","sekken"], ["シャンプー","shanpu-"],
+  ["かがみ","kagami"], ["てぶくろ","tebukuro"], ["くつした","kutsushita"], ["うわぎ","uwagi"],
+  ["ながそで","nagasode"], ["くつ","kutsu"], ["すいとう","suitou"], ["おべんとう","obentou"],
+  ["かばん","kaban"], ["めがね","megane"], ["てがみ","tegami"], ["はがき","hagaki"],
+  ["しんぶん","shinbun"], ["カレンダー","karenda-"], ["バス","basu"], ["タクシー","takushi-"],
+  ["ふね","fune"], ["ロケット","roketto"], ["パトカー","patoka-"], ["しょうぼうしゃ","shoubousha"],
+  ["きゅうきゅうしゃ","kyuukyuusha"], ["トラック","torakku"], ["オートバイ","o-tobai"], ["しんごう","shingou"],
+  ["おうだんほどう","oudanhodou"], ["ふみきり","fumikiri"], ["えき","eki"], ["くうこう","kuukou"],
+  ["みなと","minato"], ["こうえん","kouen"], ["どうぶつえん","doubutsuen"], ["としょかん","toshokan"],
+  ["はくぶつかん","hakubutsukan"], ["ゆうえんち","yuuenchi"], ["ボール","bo-ru"], ["サッカー","sakka-"],
+  ["やきゅう","yakyuu"], ["すいえい","suiei"], ["テニス","tenisu"], ["たっきゅう","takkyuu"],
+  ["スキー","suki-"], ["スケート","suke-to"], ["おにごっこ","onigokko"], ["じゃんけん","janken"],
+];
+
 function spellingOptions(prompt) {
   const [label, ...spellings] = prompt;
   const options = new Set(spellings);
@@ -70,14 +120,70 @@ function spellingOptions(prompt) {
   return [label, ...options];
 }
 
+// Shuffle without replacement. Preserve the combined original everyday word
+// length for each dish so random selection does not favor shorter-word rounds.
+function shufflePrompts(items) {
+  const shuffled = [...items];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+const everydayByLength = new Map();
+for (const word of everydayPrompts) {
+  const length = word[1].length;
+  if (!everydayByLength.has(length)) everydayByLength.set(length, []);
+  everydayByLength.get(length).push(word);
+}
+const everydayBags = new Map();
+const cookingBags = new Map();
+
+function resetPromptBags() {
+  everydayBags.clear();
+  for (const [length, words] of everydayByLength) {
+    everydayBags.set(length, shufflePrompts(words));
+  }
+  cookingBags.clear();
+}
+resetPromptBags();
+
+function takeEverydayPair(completed) {
+  const index = completed * 2 % originalEverydayPrompts.length;
+  const firstLength = originalEverydayPrompts[index][1].length;
+  const secondLength = originalEverydayPrompts[(index + 1) % originalEverydayPrompts.length][1].length;
+  // Allow each word to vary by one key while holding the pair's total fixed.
+  const pairs = shufflePrompts([-1, 0, 1].map(offset => [firstLength + offset, secondLength - offset]))
+    .filter(([a, b]) => everydayByLength.has(a) && everydayByLength.has(b));
+  const available = pairs.find(([a, b]) =>
+    everydayBags.get(a).length >= (a === b ? 2 : 1) && everydayBags.get(b).length >= 1);
+  const [a, b] = available ?? pairs[0];
+  // Only refill an exhausted bucket when no unused pair can meet the length.
+  if (everydayBags.get(a).length < (a === b ? 2 : 1)) {
+    everydayBags.set(a, shufflePrompts(everydayByLength.get(a)));
+  }
+  if (!everydayBags.get(b).length) {
+    everydayBags.set(b, shufflePrompts(everydayByLength.get(b)));
+  }
+  return shufflePrompts([everydayBags.get(a).pop(), everydayBags.get(b).pop()]);
+}
+
+function takeCookingPrompt(order, stage, original) {
+  const key = order * 3 + stage;
+  if (!cookingBags.get(key)?.length) {
+    cookingBags.set(key, shufflePrompts([original, ...extraPrompts[order][stage]]));
+  }
+  return cookingBags.get(key).pop();
+}
+
 function choosePrompts(order, completed) {
+  const everydayPair = takeEverydayPair(completed);
   return orders[order].slice(1).map((original, stage) => {
     if (stage !== completed % 3) {
-      const word = everydayPrompts[(completed * 2 + (stage < completed % 3 ? stage : stage - 1)) % everydayPrompts.length];
-      return spellingOptions(word);
+      return spellingOptions(everydayPair.pop());
     }
-    const variants = [original, ...extraPrompts[order][stage]];
-    return spellingOptions(variants[Math.floor(completed / orders.length) % variants.length]);
+    return spellingOptions(takeCookingPrompt(order, stage, original));
   });
 }
 
@@ -375,6 +481,7 @@ function updateTimer() {
 function openForBusiness() {
   if (isMobileDevice || !art || !["ready", "finished"].includes(state.phase)) return;
   prepareBell();
+  resetPromptBags();
   setCounterRows(1);
   completedRound = null;
   ui.submitScore.hidden = true;
