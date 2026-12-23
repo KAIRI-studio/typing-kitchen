@@ -48,6 +48,7 @@ button:disabled { opacity: .6; cursor: default; }
 .name-label { display: block; font-size: 13px; font-weight: 800; margin: 14px 0 5px; text-align: left; }
 .name-label span { color: var(--muted); font-size: 12px; font-weight: 500; margin-inline-start: .45em; }
 .name-input { width: 100%; min-width: 0; border: 1px solid #c7a78d; border-radius: 8px; background: #fffcf6; color: var(--ink); padding: 9px 11px; font: inherit; font-size: 16px; }
+@media (pointer:coarse){#nameDialog #playerName{font-size:20px;-webkit-text-size-adjust:100%;text-size-adjust:100%}}
 .form-status { color: var(--teal); font-weight: 700; }
 .form-status:empty, .hint:empty { display: none; }
 .form-status.error { color: #992c23; }
@@ -431,5 +432,54 @@ a.title-guide:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 <script defer src="/castor/analytics.js?v=family2" data-site="typing-kitchen"></script>
 <script defer src="game.js?v=prompts-250-kana-audit"></script>
 <script type="module" src="ranking.js?v=server-read"></script>
-</body>
+<script>
+// Guard text entry on iOS without changing the game's normal zoom policy.
+(function(){
+ const dialog=document.getElementById("nameDialog");
+ if(!dialog)return;
+ const input=dialog.querySelector('input');
+ const heading=dialog.querySelector('h2');
+ const meta=document.querySelector('meta[name="viewport"]');
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||
+  (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ const touch=ios||matchMedia('(pointer:coarse)').matches;
+ let original=null,timer;
+ function prepare(){
+  clearTimeout(timer);
+  if(touch&&heading){
+   input.removeAttribute('autofocus');
+   heading.setAttribute('tabindex','-1');
+   heading.setAttribute('autofocus','');
+  }
+  if(ios&&meta&&!/maximum-scale\s*=\s*1\s*(?:,|$)/i.test(meta.content)){
+   original??=meta.content;
+   meta.content=original+',maximum-scale=1';
+  }
+ }
+ function refit(){
+  if(!dialog.open)window.dispatchEvent(new Event('resize'));
+ }
+ function close(){
+  input.blur();
+  clearTimeout(timer);
+  if(!touch)return;
+  requestAnimationFrame(refit);
+  timer=setTimeout(()=>{
+   if(dialog.open)return;
+   if(original!==null&&meta){
+    meta.content=original;
+    original=null;
+   }
+   refit();
+  },500);
+ }
+ for(const id of ["editHomeName","editResultName"]){
+  document.getElementById(id)?.addEventListener('click',prepare,true);
+ }
+ dialog.addEventListener('cancel',()=>input.blur());
+ dialog.addEventListener('close',close);
+ for(const selector of ["#cancelName","button[type=\"submit\"]"]){
+  dialog.querySelector(selector)?.addEventListener('click',()=>input.blur(),true);
+ }
+})();</script></body>
 </html>
